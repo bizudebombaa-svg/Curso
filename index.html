@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bizu de Bomba</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #e60000; 
+            --secondary: #b30000;
+            --dark: #0f0f10;
+            --surface: rgba(30, 30, 32, 0.8);
+            --text: #edf2f4;
+            --success: #2b9348;
+            --error: #ff0000;
+            --gray-btn: #4a4a4a;
+            --accent: #ffb703;
+            --fire-orange: #fb5607;
+        } 
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; } 
+
+        body {
+            background-color: var(--dark);
+            background-image: radial-gradient(circle at 2px 2px, #1a1a1c 1px, transparent 0);
+            background-size: 24px 24px;
+            color: var(--text);
+            overflow-x: hidden;
+        } 
+
+        .container { max-width: 500px; margin: 0 auto; min-height: 100vh; padding: 20px; display: flex; flex-direction: column; position: relative; } 
+
+        .screen { display: none; flex-direction: column; animation: fadeIn 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+        .screen.active { display: flex; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } } 
+
+        .logo-area { text-align: center; margin: 60px 0; }
+        .logo-main { 
+            font-size: 3.5rem; 
+            font-weight: 900; 
+            line-height: 0.9; 
+            color: var(--primary); 
+            text-shadow: 0 0 25px rgba(230, 0, 0, 0.5); 
+        } 
+
+        .input-group { position: relative; width: 100%; margin-bottom: 15px; }
+        .input-field { width: 100%; padding: 18px; border-radius: 12px; border: 1px solid #333; background: var(--surface); color: white; font-size: 16px; backdrop-filter: blur(10px); } 
+
+        .toggle-pass {
+            position: absolute; right: 15px; top: 50%; transform: translateY(-50%);
+            cursor: pointer; background: none; border: none; font-size: 18px; color: #666; z-index: 5;
+        } 
+
+        .btn { width: 100%; padding: 18px; border-radius: 12px; border: none; font-weight: 700; font-size: 16px; cursor: pointer; transition: 0.3s; text-transform: uppercase; text-align: center; text-decoration: none; display: block; }
+        .btn-primary { background: linear-gradient(135deg, #ff0000, #990000); color: white; box-shadow: 0 4px 20px rgba(255, 0, 0, 0.3); margin-bottom: 10px; }
+        .btn-outline { background: transparent; border: 2px solid var(--primary); color: var(--primary); margin-bottom: 10px; } 
+
+        .header-dash { margin-bottom: 30px; padding-top: 10px; position: relative; }
+        .btn-admin-top { position: absolute; top: 10px; right: 0; background: rgba(255,255,255,0.05); border: 1px solid #333; border-radius: 50%; width: 45px; height: 45px; color: var(--text); font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 10; } 
+        .btn-logout-top { position: absolute; top: 10px; left: 0; background: rgba(255,255,255,0.05); border: 1px solid #333; border-radius: 50%; width: 45px; height: 45px; color: var(--error); font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 10; }
+
+        .welcome-text { font-size: 14px; color: var(--fire-orange); font-weight: 700; text-transform: uppercase; letter-spacing: 2px; margin-top: 15px; }
+        .dash-title { font-size: 28px; font-weight: 900; } 
+
+        .section-title { font-size: 12px; color: #666; text-transform: uppercase; letter-spacing: 2px; margin: 20px 0 15px 0; display: flex; align-items: center; gap: 10px; }
+        .section-title::after { content: ""; flex: 1; height: 1px; background: #222; } 
+
+        .grid-materias { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; } 
+
+        .card {
+            background: linear-gradient(145deg, rgba(40,40,42,0.9), rgba(20,20,22,0.9));
+            padding: 25px 10px; border-radius: 24px; text-align: center; cursor: pointer; border: 1px solid rgba(255,255,255,0.05); transition: 0.3s;
+        }
+        .card:hover { transform: translateY(-5px); border-color: var(--fire-orange); }
+        .card-icon { font-size: 32px; margin-bottom: 12px; display: block; } 
+
+        .timer { font-family: 'Courier New', monospace; font-size: 24px; font-weight: 900; color: var(--accent); background: rgba(255,183,3,0.1); padding: 10px; border-radius: 12px; margin-bottom: 15px; display: block; text-align: center;}
+        .question-box { background: var(--surface); padding: 30px; border-radius: 24px; margin-bottom: 20px; border-left: 6px solid var(--primary); }
+        .option { background: rgba(255,255,255,0.03); padding: 20px; margin-bottom: 12px; border-radius: 16px; cursor: pointer; border: 1px solid rgba(255,255,255,0.05); }
+        .option.correct { background: var(--success) !important; color: white; }
+        .option.wrong { background: var(--error) !important; color: white; } 
+
+        .stats-table { width: 100%; border-collapse: collapse; margin-top: 10px; background: var(--surface); border-radius: 15px; overflow: hidden; font-size: 13px; }
+        .stats-table th { background: #222; color: var(--accent); padding: 12px; text-align: left; text-transform: uppercase; font-size: 10px; }
+        .stats-table td { padding: 12px; border-bottom: 1px solid #333; }
+
+        .category-group { margin-bottom: 25px; background: rgba(255,255,255,0.02); padding: 15px; border-radius: 15px; border: 1px solid #222; }
+        .category-label { font-size: 11px; color: var(--accent); font-weight: 800; margin-bottom: 12px; display: block; text-transform: uppercase; letter-spacing: 1px; }
+        .question-item { background: #1a1a1c; padding: 12px; border-radius: 10px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #333; font-size: 13px; }
+        .btn-delete { background: var(--error); color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 10px; }
+        .btn-approve { background: var(--success); color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 10px; } 
+
+        #payment-area { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--accent); padding: 20px; border-radius: 16px; text-align: center; margin-top: 20px; display: none; }
+    </style>
+</head>
+<body> 
+
+<div class="container"> 
+
+    <!-- TELA INICIAL -->
+    <div id="start-screen" class="screen active">
+        <div class="logo-area">
+            <div class="logo-main">BIZU DE<br>BOMBA</div>
+            <p style="color: #888; margin-top: 15px; letter-spacing: 0.5px; font-size: 13px; font-weight: 600; padding: 0 10px;">CADA QUESTÃO RESPONDIDA É UM PASSO A MAIS PARA A PROMOÇÃO.</p>
+        </div>
+        <button class="btn btn-primary" onclick="changeScreen('login-screen')">Já sou Aluno</button>
+        <button class="btn btn-outline" onclick="changeScreen('register-screen')">Criar Cadastro</button>
+    </div> 
+
+    <!-- TELA LOGIN -->
+    <div id="login-screen" class="screen">
+        <h2 style="text-align: center; margin-bottom: 30px;">Acesso ao Sistema</h2>
+        <div class="input-group">
+            <input type="text" id="login-user" class="input-field" placeholder="Usuário / E-mail">
+        </div>
+        <div class="input-group">
+            <input type="password" id="login-pass" class="input-field" placeholder="Senha">
+            <button type="button" class="toggle-pass" onclick="togglePassword('login-pass')">🔍</button>
+        </div>
+        <button class="btn btn-primary" onclick="handleLogin()">Entrar</button>
+        <button class="btn" style="color:#666" onclick="changeScreen('start-screen')">Voltar</button>
+    </div> 
+
+    <!-- TELA CADASTRO -->
+    <div id="register-screen" class="screen">
+        <h2 style="text-align: center; margin-bottom: 30px;">Novo Recruta</h2>
+        <div id="reg-form">
+            <div class="input-group">
+                <input type="text" id="reg-user" class="input-field" placeholder="Escolha um Usuário">
+            </div>
+            <div class="input-group">
+                <input type="password" id="reg-pass" class="input-field" placeholder="Crie uma Senha">
+                <button type="button" class="toggle-pass" onclick="togglePassword('reg-pass')">🔍</button>
+            </div>
+            <button class="btn btn-primary" onclick="handleRegister()">Concluir Cadastro</button>
+        </div> 
+        <div id="payment-area">
+            <h3 style="color: var(--accent); margin-bottom: 10px;">Quase lá!</h3>
+            <p style="font-size: 14px; margin-bottom: 20px;">Seu cadastro foi salvo. O acesso será liberado pelo administrador após a confirmação do pagamento.</p>
+            <a href="https://www.mercadopago.com.br/subscriptions/checkout?preapproval_plan_id=7e507421aebb4f88b77ec74de26685af" target="_blank" class="btn btn-primary">Pagar Agora</a>
+            <button class="btn" style="color:#666; margin-top: 10px;" onclick="location.reload()">Ir para Login</button>
+        </div> 
+        <button id="reg-back-btn" class="btn" style="color:#666" onclick="changeScreen('start-screen')">Voltar</button>
+    </div> 
+
+    <!-- DASHBOARD -->
+    <div id="dash-screen" class="screen">
+        <div class="header-dash">
+            <button onclick="handleLogout()" class="btn-logout-top">🚪</button>
+            <button onclick="changeScreen('admin-screen')" class="btn-admin-top">⚙️</button>
+            <p class="welcome-text" style="text-align: center;">Bem-vindo, Herói</p>
+            <h2 class="dash-title" id="user-display" style="text-align: center;">Central de Comando</h2>
+        </div>
+        <h3 class="section-title">Módulos de Estudo</h3>
+        <div class="grid-materias">
+            <div class="card" onclick="startQuiz('APH')"><span class="card-icon">🚑</span><strong>APH</strong></div>
+            <div class="card" onclick="startQuiz('Incêndio')"><span class="card-icon">🔥</span><strong>Incêndio</strong></div>
+            <div class="card" onclick="startQuiz('Ordem Unida')"><span class="card-icon">💂</span><strong>Ordem</strong></div>
+            <div class="card" onclick="startQuiz('Legislação')"><span class="card-icon">⚖️</span><strong>Legislação</strong></div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+            <div class="card" onclick="changeScreen('performance-screen')" style="border-color: var(--accent);"><span class="card-icon">📊</span><strong>Desempenho</strong></div>
+            <div class="card" onclick="startSimulado()" style="border-color: var(--success);"><span class="card-icon">🏆</span><strong>Simulado</strong></div>
+        </div>
+    </div> 
+
+    <!-- TELA DESEMPENHO -->
+    <div id="performance-screen" class="screen">
+        <h2 style="color:var(--accent); text-align:center; margin-bottom:20px;">📊 Meu Desempenho</h2>
+        <div id="performance-content"></div>
+        <button class="btn btn-primary" style="margin-top:20px" onclick="changeScreen('dash-screen')">Voltar</button>
+    </div>
+
+    <!-- QUIZ / SIMULADO -->
+    <div id="quiz-screen" class="screen">
+        <div id="timer-display" class="timer">00:00</div>
+        <div class="quiz-header" style="display:flex; justify-content: space-between; margin-bottom: 15px;">
+            <span id="quiz-category" style="color:var(--fire-orange); font-weight:700">MATÉRIA</span>
+            <span id="quiz-progress">0/0</span>
+        </div>
+        <div class="question-box"><h3 id="question-text">Carregando...</h3></div>
+        <div id="options-list"></div>
+        <button id="next-btn" class="btn btn-primary" style="display:none" onclick="nextQuestion()">Próxima Questão</button>
+    </div> 
+
+    <!-- RESULTADOS -->
+    <div id="result-screen" class="screen">
+        <h2 style="color:var(--accent); text-align:center; font-size: 32px;">Missão Finalizada</h2>
+        <div id="score-summary" style="text-align:center; margin:20px 0; background:rgba(255,255,255,0.05); padding: 20px; border-radius: 20px;"></div>
+        <button class="btn btn-primary" onclick="changeScreen('dash-screen')">Retornar ao Quartel</button>
+    </div> 
+
+    <!-- ADMIN -->
+    <div id="admin-screen" class="screen">
+        <h2 style="margin-bottom: 25px; border-left: 4px solid var(--primary); padding-left: 15px;">Alimentar Banco</h2>
+        <select id="adm-materia" class="input-field">
+            <option value="APH">APH</option>
+            <option value="Incêndio">Incêndio</option>
+            <option value="Ordem Unida">Ordem Unida</option>
+            <option value="Legislação">Legislação</option>
+        </select>
+        <input type="text" id="adm-pergunta" class="input-field" placeholder="Pergunta">
+        <input type="text" id="adm-correta" class="input-field" placeholder="Resposta Correta">
+        <input type="text" id="adm-e1" class="input-field" placeholder="Distrator 1">
+        <input type="text" id="adm-e2" class="input-field" placeholder="Distrator 2">
+        <input type="text" id="adm-e3" class="input-field" placeholder="Distrator 3">
+        <button class="btn btn-primary" onclick="saveNewQuestion()">Salvar no Banco</button> 
+        <div id="user-manager-list" style="margin-top:20px;"></div> 
+        <div id="question-manager-list" style="margin-top:20px; max-height: 400px; overflow-y: auto;"></div> 
+        <button class="btn" style="color:#666; margin-top: 15px;" onclick="changeScreen('dash-screen')">Voltar</button>
+    </div>
+</div> 
+
+<script>
+    let users = JSON.parse(localStorage.getItem('bizu_users')) || [];
+    let questions = JSON.parse(localStorage.getItem('bizu_db')) || [];
+    let stats = JSON.parse(localStorage.getItem('bizu_stats')) || {};
+    let currentUser = null, currentQuizPool = [], currentIdx = 0, score = 0, timerInterval = null, secondsElapsed = 0;
+    
+    // VARIÁVEL DE SEGURANÇA: Token da sessão local atual
+    let myCurrentSessionToken = null;
+
+    function togglePassword(inputId) {
+        const input = document.getElementById(inputId);
+        input.type = (input.type === 'password') ? 'text' : 'password';
+    } 
+
+    window.onload = function() {
+        const lastUser = localStorage.getItem('last_bizu_login');
+        if (lastUser) document.getElementById('login-user').value = lastUser;
+        
+        // Monitoramento constante de login duplo
+        setInterval(checkDoubleLogin, 2000);
+    } 
+
+    // SISTEMA DE SEGURANÇA: Verifica se o token no banco mudou (indica novo login em outro lugar)
+    function checkDoubleLogin() {
+        if (!currentUser || currentUser === 'andersongbj') return;
+
+        const allUsers = JSON.parse(localStorage.getItem('bizu_users')) || [];
+        const me = allUsers.find(u => u.user.toLowerCase() === currentUser.toLowerCase());
+
+        if (me && me.sessionToken && me.sessionToken !== myCurrentSessionToken) {
+            alert("Sua conta foi acessada em outro dispositivo. Você será deslogado.");
+            forceLogout();
+        }
+    }
+
+    function forceLogout() {
+        currentUser = null;
+        myCurrentSessionToken = null;
+        changeScreen('start-screen');
+    }
+
+    function handleLogout() {
+        if(confirm("Deseja realmente sair?")) { 
+            // Ao sair voluntariamente, limpamos o token global para permitir novos acessos limpos
+            const idx = users.findIndex(u => u.user.toLowerCase() === currentUser.toLowerCase());
+            if(idx !== -1) {
+                users[idx].sessionToken = null;
+                localStorage.setItem('bizu_users', JSON.stringify(users));
+            }
+            forceLogout(); 
+        }
+    }
+
+    function handleRegister() {
+        const u = document.getElementById('reg-user').value.trim();
+        const p = document.getElementById('reg-pass').value;
+        if(!u || !p) return alert("Preencha todos os campos!");
+        if(u.toLowerCase() === 'andersongbj') return alert("Este usuário é reservado!");
+        if(users.find(user => user.user.toLowerCase() === u.toLowerCase())) return alert("Usuário já existe!"); 
+        users.push({user: u, pass: p, active: false, sessionToken: null});
+        localStorage.setItem('bizu_users', JSON.stringify(users)); 
+        document.getElementById('reg-form').style.display = 'none';
+        document.getElementById('reg-back-btn').style.display = 'none';
+        document.getElementById('payment-area').style.display = 'block';
+    } 
+
+    function handleLogin() {
+        const u = document.getElementById('login-user').value.trim();
+        const p = document.getElementById('login-pass').value; 
+        
+        if(u.toLowerCase() === 'andersongbj' && p === '18 14 2761') { 
+            successLogin('andersongbj'); 
+            return; 
+        } 
+
+        const userIdx = users.findIndex(user => user.user.toLowerCase() === u.toLowerCase() && user.pass === p); 
+        
+        if(userIdx !== -1) {
+            if(users[userIdx].active === false) {
+                alert("Acesso pendente de liberação!");
+            } else {
+                // GERAR NOVO TOKEN DE SESSÃO (Isso derruba o outro telefone)
+                const newToken = Math.random().toString(36).substring(2) + Date.now();
+                users[userIdx].sessionToken = newToken;
+                myCurrentSessionToken = newToken;
+                
+                localStorage.setItem('bizu_users', JSON.stringify(users));
+                successLogin(users[userIdx].user);
+            }
+        } else {
+            alert("Dados incorretos!");
+        }
+    } 
+
+    function successLogin(u) {
+        currentUser = u;
+        localStorage.setItem('last_bizu_login', u);
+        document.getElementById('user-display').innerText = `Herói: ${u}`;
+        changeScreen('dash-screen');
+    } 
+
+    function changeScreen(id) {
+        if(id === 'admin-screen' && currentUser !== 'andersongbj') return alert("Restrito!");
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active'); 
+        if(id === 'admin-screen') { renderUserManager(); renderAdminQuestions(); }
+        if(id === 'performance-screen') renderPerformance();
+        if(id !== 'quiz-screen') clearInterval(timerInterval);
+    } 
+
+    function startQuiz(materia) {
+        currentQuizPool = questions.filter(item => item.cat === materia);
+        if(currentQuizPool.length === 0) return alert("Sem questões!");
+        initQuiz(false);
+    } 
+
+    function startSimulado() {
+        if(questions.length < 5) return alert("Adicione mais questões!");
+        currentQuizPool = [...questions].sort(() => Math.random() - 0.5).slice(0, 10);
+        initQuiz(true);
+    } 
+
+    function initQuiz(isSimulado) {
+        currentIdx = 0; score = 0; secondsElapsed = 0;
+        document.getElementById('timer-display').innerText = "00:00";
+        document.getElementById('timer-display').style.display = isSimulado ? 'block' : 'none';
+        if(isSimulado) {
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                secondsElapsed++;
+                let mins = Math.floor(secondsElapsed / 60).toString().padStart(2, '0');
+                let secs = (secondsElapsed % 60).toString().padStart(2, '0');
+                document.getElementById('timer-display').innerText = `${mins}:${secs}`;
+            }, 1000);
+        }
+        changeScreen('quiz-screen');
+        showQuestion();
+    } 
+
+    function showQuestion() {
+        const item = currentQuizPool[currentIdx];
+        document.getElementById('quiz-category').innerText = item.cat;
+        document.getElementById('quiz-progress').innerText = `${currentIdx + 1}/${currentQuizPool.length}`;
+        document.getElementById('question-text').innerText = item.q;
+        document.getElementById('next-btn').style.display = 'none';
+        const list = document.getElementById('options-list');
+        list.innerHTML = '';
+        [item.r, ...item.alt].sort(() => Math.random() - 0.5).forEach(o => {
+            if(!o) return;
+            const div = document.createElement('div');
+            div.className = 'option';
+            div.innerText = o;
+            div.onclick = () => {
+                document.querySelectorAll('.option').forEach(opt => opt.style.pointerEvents = 'none');
+                const isCorrect = (o === item.r);
+                if(isCorrect) { div.classList.add('correct'); score++; }
+                else div.classList.add('wrong');
+                saveStat(item.cat, isCorrect);
+                document.getElementById('next-btn').style.display = 'block';
+            };
+            list.appendChild(div);
+        });
+    } 
+
+    function saveStat(cat, correct) {
+        if(!stats[currentUser]) stats[currentUser] = {};
+        if(!stats[currentUser][cat]) stats[currentUser][cat] = { total: 0, acertos: 0, erros: 0 };
+        stats[currentUser][cat].total++;
+        if(correct) stats[currentUser][cat].acertos++;
+        else stats[currentUser][cat].erros++;
+        localStorage.setItem('bizu_stats', JSON.stringify(stats));
+    }
+
+    function renderPerformance() {
+        const content = document.getElementById('performance-content');
+        const userStats = stats[currentUser] || {};
+        const categorias = ["APH", "Incêndio", "Ordem Unida", "Legislação"];
+        
+        let html = `<table class="stats-table"><tr><th>Matéria</th><th>Qtd</th><th>✅</th><th>❌</th><th>%</th></tr>`;
+        categorias.forEach(cat => {
+            const s = userStats[cat] || { total: 0, acertos: 0, erros: 0 };
+            const perc = s.total > 0 ? Math.round((s.acertos / s.total) * 100) : 0;
+            html += `<tr>
+                <td><strong>${cat}</strong></td>
+                <td>${s.total}</td>
+                <td style="color:var(--success)">${s.acertos}</td>
+                <td style="color:var(--error)">${s.erros}</td>
+                <td style="color:var(--accent)">${perc}%</td>
+            </tr>`;
+        });
+        html += `</table>`;
+        content.innerHTML = html;
+    }
+
+    function nextQuestion() {
+        currentIdx++;
+        if(currentIdx < currentQuizPool.length) showQuestion();
+        else {
+            clearInterval(timerInterval);
+            document.getElementById('score-summary').innerHTML = `<strong>${score} Acertos</strong>`;
+            changeScreen('result-screen');
+        }
+    }
+
+    function saveNewQuestion() {
+        const q = {
+            cat: document.getElementById('adm-materia').value,
+            q: document.getElementById('adm-pergunta').value,
+            r: document.getElementById('adm-correta').value,
+            alt: [document.getElementById('adm-e1').value, document.getElementById('adm-e2').value, document.getElementById('adm-e3').value]
+        };
+        if(!q.q || !q.r) return alert("Erro!");
+        questions.push(q);
+        localStorage.setItem('bizu_db', JSON.stringify(questions));
+        renderAdminQuestions();
+        document.querySelectorAll('#admin-screen input').forEach(i => i.value = '');
+    }
+
+    function renderAdminQuestions() {
+        const list = document.getElementById('question-manager-list');
+        list.innerHTML = '<h3 class="section-title">Banco por Matéria</h3>';
+        ["APH", "Incêndio", "Ordem Unida", "Legislação"].forEach(cat => {
+            const qts = questions.filter(q => q.cat === cat);
+            if(qts.length > 0) {
+                const group = document.createElement('div');
+                group.className = 'category-group';
+                group.innerHTML = `<span class="category-label">${cat}</span>`;
+                qts.forEach(q => {
+                    const idx = questions.indexOf(q);
+                    const div = document.createElement('div');
+                    div.className = 'question-item';
+                    div.innerHTML = `<span>${q.q}</span><button class="btn-delete" onclick="deleteQ(${idx})">🗑️</button>`;
+                    group.appendChild(div);
+                });
+                list.appendChild(group);
+            }
+        });
+    }
+
+    function deleteQ(i) { questions.splice(i, 1); localStorage.setItem('bizu_db', JSON.stringify(questions)); renderAdminQuestions(); }
+
+    function renderUserManager() {
+        const list = document.getElementById('user-manager-list');
+        list.innerHTML = '<h3 class="section-title">Gestão de Alunos</h3>'; 
+        users.filter(u => u.user.toLowerCase() !== 'andersongbj').forEach(u => {
+            const div = document.createElement('div');
+            div.className = 'question-item';
+            div.innerHTML = `<div><strong>${u.user}</strong><br><small>${u.active?'Liberado':'Pendente'}</small></div>
+                <div><button class="btn-approve" onclick="toggleAcc('${u.user}')">${u.active?'Bloq':'Lib'}</button>
+                <button class="btn-delete" onclick="delUser('${u.user}')">🗑️</button></div>`;
+            list.appendChild(div);
+        });
+    }
+
+    function toggleAcc(n) { const i = users.findIndex(u=>u.user===n); users[i].active = !users[i].active; localStorage.setItem('bizu_users', JSON.stringify(users)); renderUserManager(); }
+    function delUser(n) { users = users.filter(u=>u.user!==n); localStorage.setItem('bizu_users', JSON.stringify(users)); renderUserManager(); }
+</script>
+</body>
+</html>
